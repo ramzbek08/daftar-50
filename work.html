@@ -62,7 +62,7 @@ button.btn:disabled{opacity:.4;cursor:not-allowed}
   <div class="progress">
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
       <b id="progText">0 / 50 o‘tdi</b>
-      <span id="lockHint" style="color:var(--mute);font-size:13px">Joriy misol to‘g‘ri bo‘lmaguncha keyingisi yopiq</span>
+      <span id="lockHint" style="color:var(--mute);font-size:13px">Barcha misollarni ochib ko‘rish va ishlash mumkin</span>
     </div>
     <div class="bar"><i id="bar"></i></div>
     <div class="grid" id="grid"></div>
@@ -87,7 +87,7 @@ button.btn:disabled{opacity:.4;cursor:not-allowed}
       <button type="button" class="btn primary" id="checkBtn">Tekshirish</button>
       <button type="button" class="btn" id="clearBtn">Tozalash</button>
       <button type="button" class="btn" id="prevBtn">← Oldingi</button>
-      <button type="button" class="btn ok" id="nextBtn" disabled>Keyingi →</button>
+      <button type="button" class="btn ok" id="nextBtn">Keyingi →</button>
     </div>
     <div class="result" id="result"></div>
   </section>
@@ -111,16 +111,6 @@ function save() {
   localStorage.setItem(KEY_DRAFT, JSON.stringify(drafts));
 }
 
-function maxOpen() {
-  // 1-misol ochiq; keyingisi faqat oldingilar o'tganda
-  let m = 1;
-  for (let n = 1; n <= 50; n++) {
-    if (passed.has(n)) m = n + 1;
-    else break;
-  }
-  return Math.min(50, m);
-}
-
 function normalize(code) {
   let s = code.replace(/\r\n/g, "\n");
   // string literal ichini saqlab, tashqarida izohlarni olib tashlash
@@ -141,7 +131,7 @@ function softEqual(user, answer) {
   const a = normalize(user);
   const b = normalize(answer);
   if (!a) return { ok: false, msg: "Kod yozilmagan." };
-  if (a === b) return { ok: true, msg: "To‘g‘ri! Keyingi misolga o‘tishingiz mumkin." };
+  if (a === b) return { ok: true, msg: "To‘g‘ri! Boshqa misolni ham ochib ishlashingiz mumkin." };
 
   // muhim qismlar borligini tekshirish (qisman yordam)
   const need = [];
@@ -154,29 +144,22 @@ function softEqual(user, answer) {
 
   let msg = "Xato. Kod namunadagidek emas.";
   if (need.length) msg += " Yetishmayotgani: " + need.join(", ") + ".";
-  msg += " Qayta yozing. Keyingisiga o‘ta olmaysiz.";
+  msg += " Qayta yozing. Xohlasangiz boshqa misolni ochib ko‘ring.";
   return { ok: false, msg };
 }
 
 function renderProgress() {
   $("progText").textContent = `${passed.size} / 50 o‘tdi`;
   $("bar").style.width = `${(passed.size / 50) * 100}%`;
-  const open = maxOpen();
   const grid = $("grid");
   grid.innerHTML = "";
   MISOLLAR.forEach((m, idx) => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = m.n;
-    const unlocked = m.n <= open || passed.has(m.n);
     if (idx === i) b.classList.add("now");
     if (passed.has(m.n)) b.classList.add("done");
-    if (!unlocked) b.classList.add("lock");
     b.onclick = () => {
-      if (!unlocked) {
-        showResult(false, "Avval oldingi misollarni to‘g‘ri yeching.");
-        return;
-      }
       saveDraft();
       i = idx;
       hintOn = false;
@@ -212,9 +195,10 @@ function loadMisol() {
     ol.appendChild(li);
   });
   currentOk = passed.has(m.n);
-  $("nextBtn").disabled = !currentOk || i >= 49;
+  $("nextBtn").disabled = i >= 49;
+  $("prevBtn").disabled = i <= 0;
   $("result").className = "result";
-  if (currentOk) showResult(true, "Bu misol allaqachon to‘g‘ri yechilgan. Keyingisiga o‘tishingiz mumkin.");
+  if (currentOk) showResult(true, "Bu misol allaqachon to‘g‘ri yechilgan.");
   renderProgress();
 }
 
@@ -228,7 +212,6 @@ $("clearBtn").onclick = () => {
   $("editor").value = "";
   saveDraft();
   currentOk = false;
-  $("nextBtn").disabled = true;
   $("result").className = "result";
 };
 
@@ -239,24 +222,17 @@ $("checkBtn").onclick = () => {
   if (res.ok) {
     passed.add(m.n);
     currentOk = true;
-    $("nextBtn").disabled = i >= 49;
     save();
     showResult(true, res.msg);
   } else {
-    // xato — passed dan olib tashlamaymiz agar oldin o'tgan bo'lsa? User wants block next if wrong on current attempt
-    // If they previously passed but now break code, still keep passed but for current check:
     currentOk = false;
-    $("nextBtn").disabled = true;
-    // if they mess up after pass, revoke pass for this one so sequence stays honest
     if (passed.has(m.n)) {
-      // keep progress for earlier ones; only revoke this if they fail again while editing
       passed.delete(m.n);
-      // also revoke later ones that depended on sequence
-      for (let n = m.n; n <= 50; n++) passed.delete(n);
       save();
     }
     showResult(false, res.msg);
   }
+  $("nextBtn").disabled = i >= 49;
   renderProgress();
 };
 
@@ -269,16 +245,7 @@ $("prevBtn").onclick = () => {
 };
 
 $("nextBtn").onclick = () => {
-  if (!currentOk && !passed.has(MISOLLAR[i].n)) {
-    showResult(false, "Avval shu misolni to‘g‘ri yozing.");
-    return;
-  }
   if (i >= 49) return;
-  const nextN = MISOLLAR[i + 1].n;
-  if (nextN > maxOpen() && !passed.has(nextN)) {
-    showResult(false, "Keyingi misol hali yopiq.");
-    return;
-  }
   saveDraft();
   i++;
   hintOn = false;
@@ -286,10 +253,7 @@ $("nextBtn").onclick = () => {
 };
 
 $("editor").addEventListener("input", () => {
-  if (currentOk) {
-    currentOk = false;
-    $("nextBtn").disabled = true;
-  }
+  if (currentOk) currentOk = false;
 });
 
 function closeWorkWindow() {
@@ -312,7 +276,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => { closeWorkWindow(); });
 
-i = Math.max(0, maxOpen() - 1);
+i = 0;
 loadMisol();
 </script>
 </body>
