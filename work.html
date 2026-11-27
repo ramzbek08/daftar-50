@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daftar — 50 misol (yoz va tekshir)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{--ink:#1c2430;--mute:#5c6675;--accent:#1f5eff;--ok:#0f7a45;--bad:#c62828;--card:#fffef9;--shadow:0 10px 28px rgba(28,36,48,.08)}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;background:linear-gradient(180deg,#e9edf4,#dfe5ef);color:var(--ink);min-height:100dvh}
+.app{width:min(980px,100% - 20px);margin:0 auto;padding:16px 0 36px}
+.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.brand b{font-size:20px}.brand span{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.progress{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);margin-bottom:12px}
+.bar{height:8px;background:#e5eaf2;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f5eff,#39b36a);transition:width .3s}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
+.grid button{aspect-ratio:1;border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;background:#eef2f8;color:var(--mute)}
+.grid button.now{outline:2px solid var(--accent);color:var(--ink)}
+.grid button.done{background:#d9f5e5;color:var(--ok)}
+.grid button.lock{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:20px 18px;margin-bottom:12px}
+.kicker{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.savol{margin:8px 0 0;font-size:clamp(18px,3.2vw,26px);line-height:1.35;letter-spacing:-.02em;white-space:pre-wrap}
+.hint-box{margin-top:14px;padding:12px 14px;border-radius:12px;background:#eef4ff;display:none}
+.hint-box.show{display:block}
+.hint-box b{display:block;margin-bottom:6px}
+.hint-box ol{margin:0;padding-left:18px}
+.lab{margin:16px 0 8px;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+textarea{
+  width:100%;min-height:280px;resize:vertical;border-radius:14px;border:1.5px solid #c9d4e3;
+  padding:14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.45;
+  background:#1c2430;color:#e8eef8;outline:none;
+}
+textarea:focus{border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.btn{border:0;cursor:pointer;font:inherit;border-radius:10px;padding:10px 14px;background:#fff;box-shadow:inset 0 0 0 1px #d5dbe6}
+button.btn.primary{background:var(--accent);color:#fff;box-shadow:none}
+button.btn.ok{background:var(--ok);color:#fff;box-shadow:none}
+button.btn.ghost{background:transparent}
+button.btn.danger{background:var(--bad);color:#fff;box-shadow:none}
+button.btn:disabled{opacity:.4;cursor:not-allowed}
+.result{margin-top:12px;padding:12px 14px;border-radius:12px;font-weight:600;display:none}
+.result.show{display:block}
+.result.good{background:#e3f6ea;color:var(--ok)}
+.result.bad{background:#fdecea;color:var(--bad)}
+.footer{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
+@media(max-width:640px){.grid{grid-template-columns:repeat(5,1fr)} textarea{min-height:240px;font-size:12.5px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand">
+      <b>Daftar · 50 misol</b>
+      <span>Savol to‘liq. Kodni o‘zingiz yozasiz. Xato bo‘lsa keyingisiga o‘tmaydi.</span>
+    </div>
+    <button type="button" class="btn danger" id="exitBtn">Chiqish (oyna yopiladi)</button>
+  </div>
+
+  <div class="progress">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <b id="progText">0 / 50 o‘tdi</b>
+      <span id="lockHint" style="color:var(--mute);font-size:13px">Joriy misol to‘g‘ri bo‘lmaguncha keyingisi yopiq</span>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <section class="card">
+    <div class="kicker" id="sec"></div>
+    <h1 class="savol" id="savol"></h1>
+
+    <div class="row">
+      <button type="button" class="btn ghost" id="hintBtn">Ishlanish usulini ko‘rsat</button>
+    </div>
+    <div class="hint-box" id="hintBox">
+      <b>Ishlanish usuli (daftarga yozing, keyin kodni yozing)</b>
+      <ol id="hintList"></ol>
+    </div>
+
+    <div class="lab">Bu yerga to‘liq C++ kodini yozing</div>
+    <textarea id="editor" spellcheck="false" placeholder="#include <iostream>&#10;using namespace std;&#10;int main() {&#10;    ...&#10;    return 0;&#10;}"></textarea>
+
+    <div class="row">
+      <button type="button" class="btn primary" id="checkBtn">Tekshirish</button>
+      <button type="button" class="btn" id="clearBtn">Tozalash</button>
+      <button type="button" class="btn" id="prevBtn">← Oldingi</button>
+      <button type="button" class="btn ok" id="nextBtn" disabled>Keyingi →</button>
+    </div>
+    <div class="result" id="result"></div>
+  </section>
+
+  <p class="footer">Faqat shu 50 ta misol. Kodni o‘zingiz yozib tekshirasiz.</p>
+</div>
+<script>
+const MISOLLAR = [{"n": 1, "s": "Chiziqli", "q": "Ikkita son berilgan. Ularning yig‘indisi, ayirmasi, ko‘paytmasi va bo‘linmasini hisoblang.", "steps": ["a va b ni kiritamiz", "yigindi = a + b", "ayirma = a - b", "kopaytma = a * b", "bolinma = a / b (b != 0)", "natijalarni chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b;\n    cout << \"a = \"; cin >> a;\n    cout << \"b = \"; cin >> b;\n    cout << \"Yigindi = \" << a + b << endl;\n    cout << \"Ayirma = \" << a - b << endl;\n    cout << \"Kopaytma = \" << a * b << endl;\n    cout << \"Bolinma = \" << a / b << endl;\n    return 0;\n}", "f": ""}, {"n": 2, "s": "Chiziqli", "q": "Kvadratning tomoni berilgan. Uning perimetri va yuzasini hisoblang.", "steps": ["tomon a ni kiritamiz", "P = 4 * a", "S = a * a", "P va S ni chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, P, S;\n    cout << \"a = \"; cin >> a;\n    P = 4 * a;\n    S = a * a;\n    cout << \"Perimetr = \" << P << endl;\n    cout << \"Yuza = \" << S << endl;\n    return 0;\n}", "f": ""}, {"n": 3, "s": "Chiziqli", "q": "To‘g‘ri to‘rtburchakning uzunligi va eni berilgan. Yuzasi va perimetrini toping.", "steps": ["a va b ni kiritamiz", "S = a * b", "P = 2 * (a + b)", "natijani chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, S, P;\n    cout << \"a = \"; cin >> a;\n    cout << \"b = \"; cin >> b;\n    S = a * b;\n    P = 2 * (a + b);\n    cout << \"Yuza = \" << S << endl;\n    cout << \"Perimetr = \" << P << endl;\n    return 0;\n}", "f": ""}, {"n": 4, "s": "Chiziqli", "q": "Uchta son berilgan. Ularning o‘rtacha arifmetigini hisoblang.", "steps": ["a, b, c ni kiritamiz", "ortacha = (a + b + c) / 3", "natijani chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, ortacha;\n    cout << \"a b c = \";\n    cin >> a >> b >> c;\n    ortacha = (a + b + c) / 3;\n    cout << \"Ortacha = \" << ortacha << endl;\n    return 0;\n}", "f": ""}, {"n": 5, "s": "Chiziqli", "q": "Celsiusda berilgan haroratni Fahrenheitga o‘tkazing.", "steps": ["C ni kiritamiz", "F = C * 9 / 5 + 32", "F ni chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double C, F;\n    cout << \"C = \"; cin >> C;\n    F = C * 9 / 5 + 32;\n    cout << \"F = \" << F << endl;\n    return 0;\n}", "f": ""}, {"n": 6, "s": "Chiziqli", "q": "Doiraning radiusi berilgan. Uning yuzasi va uzunligini hisoblang.", "steps": ["R ni kiritamiz", "pi = 3.14159", "S = pi * R * R", "L = 2 * pi * R"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double R, S, L;\n    double pi = 3.14159;\n    cout << \"R = \"; cin >> R;\n    S = pi * R * R;\n    L = 2 * pi * R;\n    cout << \"Yuza = \" << S << endl;\n    cout << \"Uzunlik = \" << L << endl;\n    return 0;\n}", "f": ""}, {"n": 7, "s": "Chiziqli", "q": "Uchburchakning uchta tomoni berilgan. Geron formulasi yordamida yuzasini hisoblang.", "steps": ["a, b, c ni kiritamiz", "p = (a + b + c) / 2", "S = sqrt(p * (p - a) * (p - b) * (p - c))", "S ni chiqaramiz"], "code": "#include <iostream>\n#include <cmath>\nusing namespace std;\nint main() {\n    double a, b, c, p, S;\n    cout << \"a b c = \";\n    cin >> a >> b >> c;\n    p = (a + b + c) / 2;\n    S = sqrt(p * (p - a) * (p - b) * (p - c));\n    cout << \"Yuza = \" << S << endl;\n    return 0;\n}", "f": ""}, {"n": 8, "s": "Chiziqli", "q": "Ikki xonali son berilgan. Uning raqamlari yig‘indisini toping.", "steps": ["n ni kiritamiz", "a = n / 10", "b = n % 10", "yigindi = a + b"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, a, b, yigindi;\n    cout << \"n = \"; cin >> n;\n    a = n / 10;\n    b = n % 10;\n    yigindi = a + b;\n    cout << \"Raqamlar yigindisi = \" << yigindi << endl;\n    return 0;\n}", "f": ""}, {"n": 9, "s": "Chiziqli", "q": "Uch xonali son berilgan. Raqamlarini teskari tartibda chiqarib bering.", "steps": ["n ni kiritamiz", "a = n / 100", "b = (n / 10) % 10", "c = n % 10", "teskari = c * 100 + b * 10 + a"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, a, b, c, teskari;\n    cout << \"n = \"; cin >> n;\n    a = n / 100;\n    b = (n / 10) % 10;\n    c = n % 10;\n    teskari = c * 100 + b * 10 + a;\n    cout << \"Teskari = \" << teskari << endl;\n    return 0;\n}", "f": ""}, {"n": 10, "s": "Chiziqli", "q": "Sekundlarda berilgan vaqtni soat, minut va sekundga aylantiring.", "steps": ["t ni kiritamiz", "soat = t / 3600", "minut = (t % 3600) / 60", "sekund = t % 60"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int t, soat, minut, sekund;\n    cout << \"t = \"; cin >> t;\n    soat = t / 3600;\n    minut = (t % 3600) / 60;\n    sekund = t % 60;\n    cout << soat << \" soat \" << minut << \" minut \" << sekund << \" sekund\" << endl;\n    return 0;\n}", "f": ""}, {"n": 11, "s": "Shart", "q": "Sonning musbat, manfiy yoki nol ekanligini aniqlang.", "steps": ["x ni kiritamiz", "x > 0 -> musbat", "x < 0 -> manfiy", "aks holda nol"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double x;\n    cout << \"x = \"; cin >> x;\n    if (x > 0)\n        cout << \"Musbat\" << endl;\n    else if (x < 0)\n        cout << \"Manfiy\" << endl;\n    else\n        cout << \"Nol\" << endl;\n    return 0;\n}", "f": ""}, {"n": 12, "s": "Shart", "q": "Sonning juft yoki toq ekanligini aniqlang.", "steps": ["n ni kiritamiz", "n % 2 == 0 bo'lsa juft", "aks holda toq"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cout << \"n = \"; cin >> n;\n    if (n % 2 == 0)\n        cout << \"Juft\" << endl;\n    else\n        cout << \"Toq\" << endl;\n    return 0;\n}", "f": ""}, {"n": 13, "s": "Shart", "q": "Ikkita sonning kattasini aniqlang.", "steps": ["a va b ni kiritamiz", "a > b bo'lsa a", "aks holda b"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b;\n    cout << \"a b = \"; cin >> a >> b;\n    if (a > b)\n        cout << \"Katta = \" << a << endl;\n    else\n        cout << \"Katta = \" << b << endl;\n    return 0;\n}", "f": ""}, {"n": 14, "s": "Shart", "q": "Uchta sonning eng kattasini aniqlang.", "steps": ["a, b, c", "max = a", "b > max bo'lsa max = b", "c > max bo'lsa max = c"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, max;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    max = a;\n    if (b > max) max = b;\n    if (c > max) max = c;\n    cout << \"Eng katta = \" << max << endl;\n    return 0;\n}", "f": ""}, {"n": 15, "s": "Shart", "q": "Uchta sonning eng kichigini aniqlang.", "steps": ["a, b, c", "min = a", "b < min bo'lsa min = b", "c < min bo'lsa min = c"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, min;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    min = a;\n    if (b < min) min = b;\n    if (c < min) min = c;\n    cout << \"Eng kichik = \" << min << endl;\n    return 0;\n}", "f": ""}, {"n": 16, "s": "Shart", "q": "Son 3 ga va 5 ga bir vaqtda bo‘linishini tekshiring.", "steps": ["n ni kiritamiz", "n % 3 == 0 && n % 5 == 0 ni tekshiramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cout << \"n = \"; cin >> n;\n    if (n % 3 == 0 && n % 5 == 0)\n        cout << \"3 va 5 ga bolinadi\" << endl;\n    else\n        cout << \"Bolinmaydi\" << endl;\n    return 0;\n}", "f": ""}, {"n": 17, "s": "Shart", "q": "Berilgan yil kabisa yili yoki yo‘qligini aniqlang.", "steps": ["yil ni kiritamiz", "(yil % 400 == 0) yoki (yil % 4 == 0 && yil % 100 != 0)"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int yil;\n    cout << \"Yil = \"; cin >> yil;\n    if ((yil % 400 == 0) || (yil % 4 == 0 && yil % 100 != 0))\n        cout << \"Kabisa yili\" << endl;\n    else\n        cout << \"Kabisa emas\" << endl;\n    return 0;\n}", "f": ""}, {"n": 18, "s": "Shart", "q": "Uchta son yordamida uchburchak hosil qilish mumkinligini tekshiring.", "steps": ["a, b, c", "a+b>c && a+c>b && b+c>a"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    if (a + b > c && a + c > b && b + c > a)\n        cout << \"Uchburchak hosil qilish mumkin\" << endl;\n    else\n        cout << \"Mumkin emas\" << endl;\n    return 0;\n}", "f": ""}, {"n": 19, "s": "Shart", "q": "Uchburchakning turini aniqlang: teng tomonli, teng yonli yoki turli tomonli.", "steps": ["avval uchburchak ekanini tekshiramiz", "a==b && b==c -> teng tomonli", "ikkita teng -> teng yonli", "aks holda turli"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    if (a + b > c && a + c > b && b + c > a) {\n        if (a == b && b == c)\n            cout << \"Teng tomonli\" << endl;\n        else if (a == b || a == c || b == c)\n            cout << \"Teng yonli\" << endl;\n        else\n            cout << \"Turli tomonli\" << endl;\n    } else {\n        cout << \"Uchburchak emas\" << endl;\n    }\n    return 0;\n}", "f": ""}, {"n": 20, "s": "Shart", "q": "Berilgan x koordinata bo‘yicha nuqta qaysi oraliqda joylashganini aniqlang. Oraliqlar: (−∞; 0), [0; 1], (1; +∞).", "steps": ["x ni kiritamiz", "x < 0", "0 <= x <= 1", "x > 1"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double x;\n    cout << \"x = \"; cin >> x;\n    if (x < 0)\n        cout << \"(-inf; 0) oraligida\" << endl;\n    else if (x <= 1)\n        cout << \"[0; 1] oraligida\" << endl;\n    else\n        cout << \"(1; +inf) oraligida\" << endl;\n    return 0;\n}", "f": ""}, {"n": 21, "s": "Murakkab shart", "q": "Uchta son berilgan. Agar sonlar teng bo‘lsa, 1, aks holda 0 chiqaring.", "steps": ["a, b, c", "a == b && b == c bo'lsa 1", "aks holda 0"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    if (a == b && b == c)\n        cout << 1 << endl;\n    else\n        cout << 0 << endl;\n    return 0;\n}", "f": ""}, {"n": 22, "s": "Murakkab shart", "q": "To‘rtta son berilgan. Eng kattasi va eng kichigi orasidagi farqni toping.", "steps": ["a, b, c, d", "max va min ni topamiz", "farq = max - min"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, d, max, min;\n    cout << \"a b c d = \"; cin >> a >> b >> c >> d;\n    max = a; min = a;\n    if (b > max) max = b;\n    if (c > max) max = c;\n    if (d > max) max = d;\n    if (b < min) min = b;\n    if (c < min) min = c;\n    if (d < min) min = d;\n    cout << \"Farq = \" << max - min << endl;\n    return 0;\n}", "f": ""}, {"n": 23, "s": "Murakkab shart", "q": "Talabaning bali berilgan. Baholash tizimi: 90–100 → 5; 80–89 → 4; 70–79 → 3; 0–69 → 2.", "steps": ["ball ni kiritamiz", "oraliqlarga qarab baho qo'yamiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int ball;\n    cout << \"Ball = \"; cin >> ball;\n    if (ball >= 90 && ball <= 100)\n        cout << \"Baho = 5\" << endl;\n    else if (ball >= 80)\n        cout << \"Baho = 4\" << endl;\n    else if (ball >= 70)\n        cout << \"Baho = 3\" << endl;\n    else if (ball >= 0)\n        cout << \"Baho = 2\" << endl;\n    else\n        cout << \"Notogri ball\" << endl;\n    return 0;\n}", "f": ""}, {"n": 24, "s": "Murakkab shart", "q": "Berilgan koordinatalar (x, y) bo‘yicha nuqta qaysi chorakda joylashganini aniqlang.", "steps": ["x, y", "I: x>0 y>0", "II: x<0 y>0", "III: x<0 y<0", "IV: x>0 y<0"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double x, y;\n    cout << \"x y = \"; cin >> x >> y;\n    if (x > 0 && y > 0) cout << \"I chorak\" << endl;\n    else if (x < 0 && y > 0) cout << \"II chorak\" << endl;\n    else if (x < 0 && y < 0) cout << \"III chorak\" << endl;\n    else if (x > 0 && y < 0) cout << \"IV chorak\" << endl;\n    else cout << \"Oqda yoki boshlangich nuqtada\" << endl;\n    return 0;\n}", "f": ""}, {"n": 25, "s": "Murakkab shart", "q": "Uchta son berilgan. Ularni o‘sish tartibida chiqarish.", "steps": ["a, b, c", "kerak bo'lsa almashtiramiz", "a <= b <= c bo'lguncha"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, t;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    if (a > b) { t = a; a = b; b = t; }\n    if (a > c) { t = a; a = c; c = t; }\n    if (b > c) { t = b; b = c; c = t; }\n    cout << a << \" \" << b << \" \" << c << endl;\n    return 0;\n}", "f": ""}, {"n": 26, "s": "Murakkab shart", "q": "Uchta son berilgan. Ularni kamayish tartibida chiqarish.", "steps": ["a, b, c", "katta oldinga chiqsin", "a >= b >= c"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, t;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    if (a < b) { t = a; a = b; b = t; }\n    if (a < c) { t = a; a = c; c = t; }\n    if (b < c) { t = b; b = c; c = t; }\n    cout << a << \" \" << b << \" \" << c << endl;\n    return 0;\n}", "f": ""}, {"n": 27, "s": "Murakkab shart", "q": "a, b, c koeffitsiyentlari berilgan. Kvadrat tenglamaning diskriminantini hisoblab, ildizlar sonini aniqlang.", "steps": ["D = b*b - 4*a*c", "D>0 -> 2", "D==0 -> 1", "D<0 -> yo'q"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double a, b, c, D;\n    cout << \"a b c = \"; cin >> a >> b >> c;\n    D = b * b - 4 * a * c;\n    cout << \"D = \" << D << endl;\n    if (D > 0) cout << \"2 ta ildiz\" << endl;\n    else if (D == 0) cout << \"1 ta ildiz\" << endl;\n    else cout << \"Ildiz yoq\" << endl;\n    return 0;\n}", "f": ""}, {"n": 28, "s": "Murakkab shart", "q": "Ishchining ish soati va soatlik ish haqi berilgan. Umumiy ish haqini hisoblang. Agar ish soati 40 dan oshsa, ortiqcha soatlar uchun 1.5 baravar haq hisoblang.", "steps": ["soat va stavka", "soat <= 40: soat * stavka", "aks holda: 40*stavka + (soat-40)*stavka*1.5"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    double soat, stavka, haq;\n    cout << \"Ish soati = \"; cin >> soat;\n    cout << \"Soatlik haq = \"; cin >> stavka;\n    if (soat <= 40)\n        haq = soat * stavka;\n    else\n        haq = 40 * stavka + (soat - 40) * stavka * 1.5;\n    cout << \"Umumiy haq = \" << haq << endl;\n    return 0;\n}", "f": ""}, {"n": 29, "s": "for sikl", "q": "1 dan 100 gacha bo‘lgan sonlarni ekranga chiqaring.", "steps": ["for i = 1; i <= 100; i++", "har safar i ni chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int i;\n    for (i = 1; i <= 100; i++) {\n        cout << i << \" \";\n    }\n    return 0;\n}", "f": ""}, {"n": 30, "s": "for sikl", "q": "1 dan n gacha bo‘lgan sonlar yig‘indisini hisoblang.", "steps": ["n ni kiritamiz", "s = 0", "for i = 1..n: s = s + i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, s = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++)\n        s = s + i;\n    cout << \"Yigindi = \" << s << endl;\n    return 0;\n}", "f": ""}, {"n": 31, "s": "for sikl", "q": "1 dan n gacha bo‘lgan juft sonlar yig‘indisini hisoblang.", "steps": ["n", "s = 0", "i juft bo'lsa s = s + i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, s = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++) {\n        if (i % 2 == 0)\n            s = s + i;\n    }\n    cout << \"Juftlar yigindisi = \" << s << endl;\n    return 0;\n}", "f": ""}, {"n": 32, "s": "for sikl", "q": "1 dan n gacha bo‘lgan toq sonlar ko‘paytmasini hisoblang.", "steps": ["n", "p = 1", "toq i larni p ga ko'paytiramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    long long p = 1;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++) {\n        if (i % 2 == 1)\n            p = p * i;\n    }\n    cout << \"Toqlar kopaytmasi = \" << p << endl;\n    return 0;\n}", "f": ""}, {"n": 33, "s": "for sikl", "q": "1 dan 10 gacha sonlarning kvadratlarini chiqaring.", "steps": ["for i = 1..10", "i * i ni chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int i;\n    for (i = 1; i <= 10; i++)\n        cout << i << \" ning kvadrati = \" << i * i << endl;\n    return 0;\n}", "f": ""}, {"n": 34, "s": "for sikl", "q": "n sonining faktorialini hisoblang.", "steps": ["n", "f = 1", "for i = 1..n: f = f * i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    long long f = 1;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++)\n        f = f * i;\n    cout << \"n! = \" << f << endl;\n    return 0;\n}", "f": ""}, {"n": 35, "s": "for sikl", "q": "a dan b gacha bo‘lgan sonlar yig‘indisini hisoblang.", "steps": ["a, b", "s = 0", "for i = a..b: s = s + i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int a, b, i, s = 0;\n    cout << \"a b = \"; cin >> a >> b;\n    for (i = a; i <= b; i++)\n        s = s + i;\n    cout << \"Yigindi = \" << s << endl;\n    return 0;\n}", "f": ""}, {"n": 36, "s": "for sikl", "q": "a dan b gacha bo‘lgan sonlar ichida 3 ga bo‘linadigan sonlarni chiqaring.", "steps": ["a, b", "i % 3 == 0 bo'lsa chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int a, b, i;\n    cout << \"a b = \"; cin >> a >> b;\n    for (i = a; i <= b; i++) {\n        if (i % 3 == 0)\n            cout << i << \" \";\n    }\n    return 0;\n}", "f": ""}, {"n": 37, "s": "for sikl", "q": "1 dan 20 gacha bo‘lgan sonlarning kubini chiqaring.", "steps": ["for i = 1..20", "i * i * i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int i;\n    for (i = 1; i <= 20; i++)\n        cout << i << \"^3 = \" << i * i * i << endl;\n    return 0;\n}", "f": ""}, {"n": 38, "s": "for sikl", "q": "Berilgan sonning bo‘luvchilarini aniqlang.", "steps": ["n", "i = 1..n", "n % i == 0 bo'lsa i boluvchi"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    cout << \"n = \"; cin >> n;\n    cout << \"Boluvchilar: \";\n    for (i = 1; i <= n; i++) {\n        if (n % i == 0)\n            cout << i << \" \";\n    }\n    return 0;\n}", "f": ""}, {"n": 39, "s": "for sikl", "q": "Berilgan sonning nechta bo‘luvchisi borligini aniqlang.", "steps": ["n", "soni = 0", "har boluvchida soni++"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, soni = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++) {\n        if (n % i == 0)\n            soni++;\n    }\n    cout << \"Boluvchilar soni = \" << soni << endl;\n    return 0;\n}", "f": ""}, {"n": 40, "s": "for sikl", "q": "Berilgan son tub yoki tub emasligini aniqlang.", "steps": ["n > 1", "i = 2..n-1", "boluvchi topsak tub emas", "aks holda tub"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, tub = 1;\n    cout << \"n = \"; cin >> n;\n    if (n <= 1) tub = 0;\n    for (i = 2; i < n; i++) {\n        if (n % i == 0) {\n            tub = 0;\n            break;\n        }\n    }\n    if (tub == 1)\n        cout << \"Tub son\" << endl;\n    else\n        cout << \"Tub emas\" << endl;\n    return 0;\n}", "f": ""}, {"n": 41, "s": "for sikl", "q": "1 dan 100 gacha bo‘lgan tub sonlarni chiqaring.", "steps": ["n = 2..100", "har birini tubga tekshiramiz", "tub bo'lsa chiqaramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, tub;\n    for (n = 2; n <= 100; n++) {\n        tub = 1;\n        for (i = 2; i < n; i++) {\n            if (n % i == 0) {\n                tub = 0;\n                break;\n            }\n        }\n        if (tub == 1)\n            cout << n << \" \";\n    }\n    return 0;\n}", "f": ""}, {"n": 42, "s": "for sikl", "q": "1 dan n gacha bo‘lgan sonlarning kvadratlari yig‘indisini hisoblang.", "steps": ["n", "s = 0", "s = s + i * i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, s = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++)\n        s = s + i * i;\n    cout << \"Yigindi = \" << s << endl;\n    return 0;\n}", "f": ""}, {"n": 43, "s": "for sikl", "q": "Quyidagi yig‘indini hisoblang: S = 1 + 2 + 3 + … + n", "steps": ["n", "S = 0", "for i = 1..n: S = S + i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    double S = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++)\n        S = S + i;\n    cout << \"S = \" << S << endl;\n    return 0;\n}", "f": ""}, {"n": 44, "s": "for sikl", "q": "Quyidagi yig‘indini hisoblang: S = 1² + 2² + 3² + … + n²", "steps": ["n", "S = 0", "S = S + i * i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    double S = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++)\n        S = S + i * i;\n    cout << \"S = \" << S << endl;\n    return 0;\n}", "f": ""}, {"n": 45, "s": "for sikl", "q": "Quyidagi yig‘indini hisoblang: S = 1/1 + 1/2 + 1/3 + … + 1/n", "steps": ["n", "S = 0", "S = S + 1.0 / i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    double S = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++)\n        S = S + 1.0 / i;\n    cout << \"S = \" << S << endl;\n    return 0;\n}", "f": ""}, {"n": 46, "s": "for sikl", "q": "Quyidagi yig‘indini hisoblang: S = 1 − 1/2 + 1/3 − 1/4 + … ± 1/n", "steps": ["n", "toq i: S += 1.0/i", "juft i: S -= 1.0/i"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    double S = 0;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++) {\n        if (i % 2 == 1)\n            S = S + 1.0 / i;\n        else\n            S = S - 1.0 / i;\n    }\n    cout << \"S = \" << S << endl;\n    return 0;\n}", "f": ""}, {"n": 47, "s": "for sikl", "q": "n ta son kiritiladi. Ularning yig‘indisi va o‘rtacha arifmetigini hisoblang.", "steps": ["n", "s = 0", "n marta x kiritib s += x", "ortacha = s / n"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    double x, s = 0, ortacha;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++) {\n        cout << i << \"-son = \";\n        cin >> x;\n        s = s + x;\n    }\n    ortacha = s / n;\n    cout << \"Yigindi = \" << s << endl;\n    cout << \"Ortacha = \" << ortacha << endl;\n    return 0;\n}", "f": ""}, {"n": 48, "s": "for sikl", "q": "n ta son kiritiladi. Musbat, manfiy va nol sonlar sonini aniqlang.", "steps": ["musbat=0, manfiy=0, nol=0", "har x ni tekshiramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i, musbat = 0, manfiy = 0, nol = 0;\n    double x;\n    cout << \"n = \"; cin >> n;\n    for (i = 1; i <= n; i++) {\n        cin >> x;\n        if (x > 0) musbat++;\n        else if (x < 0) manfiy++;\n        else nol++;\n    }\n    cout << \"Musbat = \" << musbat << endl;\n    cout << \"Manfiy = \" << manfiy << endl;\n    cout << \"Nol = \" << nol << endl;\n    return 0;\n}", "f": ""}, {"n": 49, "s": "for sikl", "q": "n ta son kiritiladi. Eng katta va eng kichik sonni aniqlang.", "steps": ["birinchi son -> max, min", "qolganlarini solishtiramiz"], "code": "#include <iostream>\nusing namespace std;\nint main() {\n    int n, i;\n    double x, max, min;\n    cout << \"n = \"; cin >> n;\n    cout << \"1-son = \"; cin >> x;\n    max = x; min = x;\n    for (i = 2; i <= n; i++) {\n        cout << i << \"-son = \";\n        cin >> x;\n        if (x > max) max = x;\n        if (x < min) min = x;\n    }\n    cout << \"Eng katta = \" << max << endl;\n    cout << \"Eng kichik = \" << min << endl;\n    return 0;\n}", "f": ""}, {"n": 50, "s": "for sikl", "q": "Quyidagi matematik ifodani hisoblang:\nS = Σ (f = 1 dan 18 gacha)  (34·f³ + 4·f + 5) / (b · f³)\nAgar b = 0 bo‘lsa maxraj 0 bo‘ladi — xato deb chiqaring.", "steps": ["b ni kiritamiz", "b == 0 bo'lsa xato", "S = 0", "f = 1..18: S += surat/maxraj"], "code": "#include <iostream>\n#include <cmath>\nusing namespace std;\nint main() {\n    double b, S = 0, surat, maxraj;\n    int f;\n    cout << \"b = \"; cin >> b;\n    if (b == 0) {\n        cout << \"xato\" << endl;\n        return 0;\n    }\n    for (f = 1; f <= 18; f++) {\n        surat = 34 * pow(f, 3) + 4 * f + 5;\n        maxraj = b * pow(f, 3);\n        S = S + surat / maxraj;\n    }\n    cout << \"S = \" << S << endl;\n    return 0;\n}", "f": ""}];
+const KEY_DONE = "daftar50_passed_v3";
+const KEY_DRAFT = "daftar50_drafts_v3";
+let i = 0;
+let passed = new Set(JSON.parse(localStorage.getItem(KEY_DONE) || "[]"));
+let drafts = JSON.parse(localStorage.getItem(KEY_DRAFT) || "{}");
+let hintOn = false;
+let currentOk = false;
+
+const $ = (id) => document.getElementById(id);
+
+function save() {
+  localStorage.setItem(KEY_DONE, JSON.stringify([...passed]));
+  localStorage.setItem(KEY_DRAFT, JSON.stringify(drafts));
+}
+
+function maxOpen() {
+  // 1-misol ochiq; keyingisi faqat oldingilar o'tganda
+  let m = 1;
+  for (let n = 1; n <= 50; n++) {
+    if (passed.has(n)) m = n + 1;
+    else break;
+  }
+  return Math.min(50, m);
+}
+
+function normalize(code) {
+  let s = code.replace(/\r\n/g, "\n");
+  // string literal ichini saqlab, tashqarida izohlarni olib tashlash
+  s = s.replace(/\/\/.*$/gm, "");
+  s = s.replace(/\/\*[\s\S]*?\*\//g, "");
+  s = s.toLowerCase();
+  // qo'shtirnoq matnlarini yumshoqlashtirish: cout matnini e'tiborsizroq qilish uchun "..." ni ""
+  s = s.replace(/"(?:\\.|[^"\\])*"/g, '""');
+  s = s.replace(/'(?:\\.|[^'\\])*'/g, "''");
+  // bo'shliqlarni siqish
+  s = s.replace(/\s+/g, "");
+  s = s.replace(/std::/g, "");
+  s = s.replace(/endl/g, "");
+  return s;
+}
+
+function softEqual(user, answer) {
+  const a = normalize(user);
+  const b = normalize(answer);
+  if (!a) return { ok: false, msg: "Kod yozilmagan." };
+  if (a === b) return { ok: true, msg: "To‘g‘ri! Keyingi misolga o‘tishingiz mumkin." };
+
+  // muhim qismlar borligini tekshirish (qisman yordam)
+  const need = [];
+  if (b.includes("#include<iostream>") && !a.includes("#include<iostream>")) need.push("#include <iostream>");
+  if (b.includes("intmain(") && !a.includes("intmain(")) need.push("int main()");
+  if (b.includes("return0;") && !a.includes("return0;")) need.push("return 0;");
+  if (b.includes("cin>>") && !a.includes("cin>>")) need.push("cin >> ...");
+  if (b.includes("for(") && !a.includes("for(")) need.push("for (...)");
+  if (b.includes("if(") && !a.includes("if(")) need.push("if (...)");
+
+  let msg = "Xato. Kod namunadagidek emas.";
+  if (need.length) msg += " Yetishmayotgani: " + need.join(", ") + ".";
+  msg += " Qayta yozing. Keyingisiga o‘ta olmaysiz.";
+  return { ok: false, msg };
+}
+
+function renderProgress() {
+  $("progText").textContent = `${passed.size} / 50 o‘tdi`;
+  $("bar").style.width = `${(passed.size / 50) * 100}%`;
+  const open = maxOpen();
+  const grid = $("grid");
+  grid.innerHTML = "";
+  MISOLLAR.forEach((m, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = m.n;
+    const unlocked = m.n <= open || passed.has(m.n);
+    if (idx === i) b.classList.add("now");
+    if (passed.has(m.n)) b.classList.add("done");
+    if (!unlocked) b.classList.add("lock");
+    b.onclick = () => {
+      if (!unlocked) {
+        showResult(false, "Avval oldingi misollarni to‘g‘ri yeching.");
+        return;
+      }
+      saveDraft();
+      i = idx;
+      hintOn = false;
+      loadMisol();
+    };
+    grid.appendChild(b);
+  });
+}
+
+function showResult(ok, msg) {
+  const el = $("result");
+  el.className = "result show " + (ok ? "good" : "bad");
+  el.textContent = msg;
+}
+
+function saveDraft() {
+  drafts[String(MISOLLAR[i].n)] = $("editor").value;
+  save();
+}
+
+function loadMisol() {
+  const m = MISOLLAR[i];
+  $("sec").textContent = `${m.n}-misol · ${m.s} · to‘liq savol`;
+  $("savol").textContent = m.q;
+  $("editor").value = drafts[String(m.n)] || "";
+  $("hintBox").classList.toggle("show", hintOn);
+  $("hintBtn").textContent = hintOn ? "Usulni yashirish" : "Ishlanish usulini ko‘rsat";
+  const ol = $("hintList");
+  ol.innerHTML = "";
+  m.steps.forEach((t) => {
+    const li = document.createElement("li");
+    li.textContent = t;
+    ol.appendChild(li);
+  });
+  currentOk = passed.has(m.n);
+  $("nextBtn").disabled = !currentOk || i >= 49;
+  $("result").className = "result";
+  if (currentOk) showResult(true, "Bu misol allaqachon to‘g‘ri yechilgan. Keyingisiga o‘tishingiz mumkin.");
+  renderProgress();
+}
+
+$("hintBtn").onclick = () => {
+  hintOn = !hintOn;
+  $("hintBox").classList.toggle("show", hintOn);
+  $("hintBtn").textContent = hintOn ? "Usulni yashirish" : "Ishlanish usulini ko‘rsat";
+};
+
+$("clearBtn").onclick = () => {
+  $("editor").value = "";
+  saveDraft();
+  currentOk = false;
+  $("nextBtn").disabled = true;
+  $("result").className = "result";
+};
+
+$("checkBtn").onclick = () => {
+  const m = MISOLLAR[i];
+  const res = softEqual($("editor").value, m.code);
+  saveDraft();
+  if (res.ok) {
+    passed.add(m.n);
+    currentOk = true;
+    $("nextBtn").disabled = i >= 49;
+    save();
+    showResult(true, res.msg);
+  } else {
+    // xato — passed dan olib tashlamaymiz agar oldin o'tgan bo'lsa? User wants block next if wrong on current attempt
+    // If they previously passed but now break code, still keep passed but for current check:
+    currentOk = false;
+    $("nextBtn").disabled = true;
+    // if they mess up after pass, revoke pass for this one so sequence stays honest
+    if (passed.has(m.n)) {
+      // keep progress for earlier ones; only revoke this if they fail again while editing
+      passed.delete(m.n);
+      // also revoke later ones that depended on sequence
+      for (let n = m.n; n <= 50; n++) passed.delete(n);
+      save();
+    }
+    showResult(false, res.msg);
+  }
+  renderProgress();
+};
+
+$("prevBtn").onclick = () => {
+  if (i <= 0) return;
+  saveDraft();
+  i--;
+  hintOn = false;
+  loadMisol();
+};
+
+$("nextBtn").onclick = () => {
+  if (!currentOk && !passed.has(MISOLLAR[i].n)) {
+    showResult(false, "Avval shu misolni to‘g‘ri yozing.");
+    return;
+  }
+  if (i >= 49) return;
+  const nextN = MISOLLAR[i + 1].n;
+  if (nextN > maxOpen() && !passed.has(nextN)) {
+    showResult(false, "Keyingi misol hali yopiq.");
+    return;
+  }
+  saveDraft();
+  i++;
+  hintOn = false;
+  loadMisol();
+};
+
+$("editor").addEventListener("input", () => {
+  if (currentOk) {
+    currentOk = false;
+    $("nextBtn").disabled = true;
+  }
+});
+
+function closeWorkWindow() {
+  try { saveDraft(); } catch (e) {}
+  window.close();
+  // Brauzer yopmasa — bo'sh sahifaga o'tkazamiz
+  setTimeout(() => {
+    document.body.innerHTML = "<div style='font-family:sans-serif;padding:40px;text-align:center'><h2>Oyna yopildi</h2><p>Ish oynasidan chiqdingiz. Varaqani yopishingiz mumkin.</p></div>";
+    try { location.replace("about:blank"); } catch (e) {}
+  }, 120);
+}
+
+$("exitBtn").onclick = () => {
+  if (confirm("Ish oynasidan chiqasizmi? Oyna yopiladi.")) closeWorkWindow();
+};
+
+// Ish oynasidan chiqib ketilsa (boshqa tab / oynani tashlash) — yopiladi
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) closeWorkWindow();
+});
+window.addEventListener("pagehide", () => { closeWorkWindow(); });
+
+i = Math.max(0, maxOpen() - 1);
+loadMisol();
+</script>
+</body>
+</html>
